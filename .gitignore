@@ -21,6 +21,14 @@ dist-ssr
 .idea
 .DS_Store
 *.suo
+
+# Python / Backend
+backend/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+backend/data/
+*.db
 *.ntvs*
 *.njsproj
 *.sln

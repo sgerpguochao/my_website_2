@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import ThemeToggle from '../ThemeToggle'
+import UserProfileBar from './UserProfileBar'
 import {
   mockDailyGoals,
   mockMonthlyTrend,
@@ -60,7 +61,10 @@ export default function Dashboard() {
               StudyPal 学习助手
             </h1>
           </div>
-          <ThemeToggle />
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <UserProfileBar />
+          </div>
         </header>
 
         <main className="space-y-6 p-4 md:p-6">
