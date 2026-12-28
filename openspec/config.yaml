@@ -1,22 +1,32 @@
 schema: spec-driven
 
 context: |
-  项目：个人品牌站（Personal Website）
-  技术栈：React 19 + Vite 7 + TypeScript + Tailwind CSS v4
-  部署：GitHub Pages，base path 为 /my-website/
-  设计风格：科技感，动态粒子风，支持亮/暗切换
-  性能：首屏加载 < 2 秒，所有图片使用 lazy loading
+  项目：个人品牌站（Personal Website），正在向全栈 AI 学习平台扩展
+  现状：现有代码是纯前端品牌站
+  技术栈：React 19 + Vite 8 + TypeScript（前端），即将添加 FastAPI + SQLite（后端）
+  样式方案：Tailwind CSS v4（dark: 类名支持亮/暗切换，ThemeContext 管理主题），禁止内联 style，图片使用 lazy loading
+  路由：当前无路由库，单页锚点导航（href="#..."）；如扩展 Dashboard 等多页面场景，需引入路由方案
+  约束：复用已有组件，不推倒重来；新增后端不影响前端构建
 
 rules:
   proposal:
-    - 必须明确写出 out-of-scope（不做什么）
-    - 必须评估对现有功能的影响
+    - "必须显式列出不做的事项（out-of-scope/NOT doing 清单）"
+    - "高风险变更必须包含回滚方案"
   specs:
-    - 使用 Given/When/Then 格式描述交互行为
-    - 每个 spec 必须包含至少一个边界/异常场景
+    - "所有 API 行为使用 Given/When/Then 格式"
+    - "每个 spec 必须包含至少一个错误场景"
+    - "每个 requirement 的 scenario 不超过 5 个"
+    - "单个 spec 文件不超过 2000 词"
+    - "省略理由说明，除非直接影响实现"
+    - "使用 RFC 2119 关键词（SHALL/SHOULD/MAY）"
   tasks:
-    - 每个任务粒度不超过 30 分钟
-    - 按 Phase 分组，每个 Phase 结束后等待我确认
+    - "单个 task 不超过 2 小时工作量"
+    - "相关 task 按 phase 分组"
+    - "每个 phase 结束后包含验证步骤"
+    - "新建服务前必须先检查是否有可复用的已有服务"
+  design:
+    - "包含组件层级图"
+    - "文档化所有 API 端点规范"
 
 languages: |
   Generate all artifacts in Simplified Chinese.
