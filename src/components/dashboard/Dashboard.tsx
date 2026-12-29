@@ -1,67 +1,69 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import ThemeToggle from '../ThemeToggle'
 import UserProfileBar from './UserProfileBar'
-import {
-  mockDailyGoals,
-  mockMonthlyTrend,
-  mockStats,
-  mockSuggestions,
-  mockWeeklyTrend,
-} from '../../mocks/dashboardMock'
+import { mockDailyGoals } from '../../mocks/dashboardMock'
 import { useAuth } from '../../contexts/AuthContext'
+import { fetchSummaryApi, fetchTrendsApi } from '../../services/analyticsApi'
+import type { AnalyticsSummary } from '../../types/analytics'
 import type { LearningContextSnapshot } from '../../types/chat'
 import Sidebar from './Sidebar'
-import StatCards from './StatCards'
 import DailyGoalList from './DailyGoalList'
-import AiSuggestionPanel from './AiSuggestionPanel'
-import TrendChart from './TrendChart'
+import StudyDataView from '../analytics/StudyDataView'
 
 const ChatPage = lazy(() => import('../chat/ChatPage'))
+
+type MenuId = 'study-data' | 'ai-assistant' | 'study-goals'
 
 export default function Dashboard() {
   const { profile } = useAuth()
   const [isOpen, setIsOpen] = useState(false)
-  const [activeId, setActiveId] = useState('overview')
-  const [activeView, setActiveView] = useState<'overview' | 'chat'>('overview')
+  const [activeMenu, setActiveMenu] = useState<MenuId>('study-data')
   const [goalsSnapshot, setGoalsSnapshot] = useState(mockDailyGoals.map((g) => ({ ...g })))
 
+  const [summary, setSummary] = useState<AnalyticsSummary | null>(null)
+  const [summaryError, setSummaryError] = useState(false)
+  const [weeklyTrendMinutes, setWeeklyTrendMinutes] = useState<number[] | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    void Promise.allSettled([fetchSummaryApi(), fetchTrendsApi()]).then(([sumRes, trRes]) => {
+      if (cancelled) return
+      if (sumRes.status === 'fulfilled') {
+        setSummary(sumRes.value)
+        setSummaryError(false)
+      } else {
+        setSummaryError(true)
+      }
+      if (trRes.status === 'fulfilled') {
+        setWeeklyTrendMinutes(trRes.value.weekly.map((p) => p.minutes))
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   const learningContext: LearningContextSnapshot = useMemo(() => {
-    const todayStat = mockStats.find((s) => s.id === 'today-minutes')
-    const weekStat = mockStats.find((s) => s.id === 'week-minutes')
+    const weekMinutes = weeklyTrendMinutes
+      ? weeklyTrendMinutes.reduce((acc, m) => acc + m, 0)
+      : 0
     return {
       level: profile?.level ?? 1,
-      streak_days: profile?.streak_days ?? 0,
-      today_minutes: todayStat?.value ?? 0,
-      week_minutes: weekStat?.value ?? 0,
+      streak_days: summary ? summary.streak_days : (profile?.streak_days ?? 0),
+      today_minutes: summary ? summary.today_minutes : 0,
+      week_minutes: weekMinutes,
       daily_goals: goalsSnapshot.map((g) => ({
         title: g.title,
         category: g.category,
         completed: g.completed,
       })),
-      weekly_trend_minutes: mockWeeklyTrend.map((t) => t.minutes),
+      weekly_trend_minutes: weeklyTrendMinutes ?? [0, 0, 0, 0, 0, 0, 0],
     }
-  }, [profile, goalsSnapshot])
+  }, [profile, summary, weeklyTrendMinutes, goalsSnapshot])
 
   const handleSelect = (id: string) => {
-    if (id === 'ai-chat') {
-      setActiveView('chat')
-      setActiveId('ai-chat')
-      setIsOpen(false)
-      return
-    }
-
-    setActiveId(id)
+    setActiveMenu(id as MenuId)
     setIsOpen(false)
-    if (activeView !== 'overview') {
-      setActiveView('overview')
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        })
-      })
-    } else {
-      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }
   }
 
   return (
@@ -69,7 +71,7 @@ export default function Dashboard() {
       <Sidebar
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
-        activeId={activeId}
+        activeId={activeMenu}
         onSelect={handleSelect}
       />
 
@@ -107,27 +109,12 @@ export default function Dashboard() {
           </div>
         </header>
 
-        {activeView === 'overview' ? (
-          <main className="space-y-6 p-4 md:p-6">
-            <section id="overview" aria-label="数据统计卡片">
-              <StatCards stats={mockStats} />
-            </section>
+        <main className="p-4 md:p-6">
+          {activeMenu === 'study-data' && (
+            <StudyDataView summary={summary} summaryError={summaryError} />
+          )}
 
-            <div className="grid gap-6 lg:grid-cols-3">
-              <section id="daily-goals" className="lg:col-span-2" aria-label="每日目标清单">
-                <DailyGoalList goals={mockDailyGoals} onGoalsChange={setGoalsSnapshot} />
-              </section>
-              <section id="ai-suggestions" aria-label="AI 建议学习面板">
-                <AiSuggestionPanel suggestions={mockSuggestions} />
-              </section>
-            </div>
-
-            <section id="study-trends" aria-label="学习趋势">
-              <TrendChart weekly={mockWeeklyTrend} monthly={mockMonthlyTrend} />
-            </section>
-          </main>
-        ) : (
-          <main className="p-4 md:p-6">
+          {activeMenu === 'ai-assistant' && (
             <Suspense
               fallback={
                 <div className="flex h-64 items-center justify-center rounded-xl bg-white text-sm text-gray-500 dark:bg-gray-800 dark:text-gray-300">
@@ -137,8 +124,14 @@ export default function Dashboard() {
             >
               <ChatPage learningContext={learningContext} />
             </Suspense>
-          </main>
-        )}
+          )}
+
+          {activeMenu === 'study-goals' && (
+            <div className="mx-auto max-w-4xl">
+              <DailyGoalList goals={mockDailyGoals} onGoalsChange={setGoalsSnapshot} />
+            </div>
+          )}
+        </main>
       </div>
     </div>
   )

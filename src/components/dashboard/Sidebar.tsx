@@ -6,11 +6,9 @@ interface SidebarProps {
 }
 
 const NAV_ITEMS = [
-  { id: 'overview', label: '概览' },
-  { id: 'ai-chat', label: 'AI 对话' },
-  { id: 'daily-goals', label: '每日目标' },
-  { id: 'ai-suggestions', label: 'AI 建议' },
-  { id: 'study-trends', label: '学习趋势' },
+  { id: 'study-data', label: '学习数据' },
+  { id: 'ai-assistant', label: 'AI 对话建议' },
+  { id: 'study-goals', label: '学习目标' },
 ] as const
 
 function NavLinks({
