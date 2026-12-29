@@ -2,7 +2,12 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+import httpx
+from dotenv import load_dotenv
+
 BACKEND_DIR = Path(__file__).resolve().parents[1]
+load_dotenv(BACKEND_DIR / ".env", override=False)
+
 DATA_DIR = BACKEND_DIR / "data"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -30,3 +35,8 @@ CORS_ORIGINS = [
     ).split(",")
     if origin.strip()
 ]
+
+MINIMAX_API_KEY = os.getenv("MINIMAX_API_KEY", "")
+MINIMAX_BASE_URL = os.getenv("MINIMAX_BASE_URL", "https://api.minimaxi.com/v1").rstrip("/")
+MINIMAX_MODEL = os.getenv("MINIMAX_MODEL", "MiniMax-M3.1-Flash")
+MINIMAX_TIMEOUT = httpx.Timeout(60.0, connect=10.0)

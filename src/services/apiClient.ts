@@ -88,11 +88,11 @@ function refreshAccessTokenSingleFlight(): Promise<string | null> {
   return refreshPromise
 }
 
-export async function apiFetch<T>(
+export async function fetchWithAuth(
   path: string,
   options: RequestInit = {},
   allowRetryOn401 = true,
-): Promise<T> {
+): Promise<Response> {
   const headers = new Headers(options.headers)
   if (options.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
@@ -110,12 +110,21 @@ export async function apiFetch<T>(
   if (response.status === 401 && allowRetryOn401 && getRefreshToken()) {
     const newAccessToken = await refreshAccessTokenSingleFlight()
     if (newAccessToken) {
-      // Retry original request at most once with the rotated access token.
-      return apiFetch<T>(path, options, false)
+      return fetchWithAuth(path, options, false)
     }
     clearTokens()
     sessionExpiredHandler?.()
   }
+
+  return response
+}
+
+export async function apiFetch<T>(
+  path: string,
+  options: RequestInit = {},
+  allowRetryOn401 = true,
+): Promise<T> {
+  const response = await fetchWithAuth(path, options, allowRetryOn401)
 
   if (!response.ok) {
     let body: unknown = null

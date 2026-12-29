@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import ThemeToggle from '../ThemeToggle'
 import UserProfileBar from './UserProfileBar'
 import {
@@ -8,20 +8,60 @@ import {
   mockSuggestions,
   mockWeeklyTrend,
 } from '../../mocks/dashboardMock'
+import { useAuth } from '../../contexts/AuthContext'
+import type { LearningContextSnapshot } from '../../types/chat'
 import Sidebar from './Sidebar'
 import StatCards from './StatCards'
 import DailyGoalList from './DailyGoalList'
 import AiSuggestionPanel from './AiSuggestionPanel'
 import TrendChart from './TrendChart'
 
+const ChatPage = lazy(() => import('../chat/ChatPage'))
+
 export default function Dashboard() {
+  const { profile } = useAuth()
   const [isOpen, setIsOpen] = useState(false)
   const [activeId, setActiveId] = useState('overview')
+  const [activeView, setActiveView] = useState<'overview' | 'chat'>('overview')
+  const [goalsSnapshot, setGoalsSnapshot] = useState(mockDailyGoals.map((g) => ({ ...g })))
+
+  const learningContext: LearningContextSnapshot = useMemo(() => {
+    const todayStat = mockStats.find((s) => s.id === 'today-minutes')
+    const weekStat = mockStats.find((s) => s.id === 'week-minutes')
+    return {
+      level: profile?.level ?? 1,
+      streak_days: profile?.streak_days ?? 0,
+      today_minutes: todayStat?.value ?? 0,
+      week_minutes: weekStat?.value ?? 0,
+      daily_goals: goalsSnapshot.map((g) => ({
+        title: g.title,
+        category: g.category,
+        completed: g.completed,
+      })),
+      weekly_trend_minutes: mockWeeklyTrend.map((t) => t.minutes),
+    }
+  }, [profile, goalsSnapshot])
 
   const handleSelect = (id: string) => {
+    if (id === 'ai-chat') {
+      setActiveView('chat')
+      setActiveId('ai-chat')
+      setIsOpen(false)
+      return
+    }
+
     setActiveId(id)
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     setIsOpen(false)
+    if (activeView !== 'overview') {
+      setActiveView('overview')
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        })
+      })
+    } else {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
   }
 
   return (
@@ -67,24 +107,38 @@ export default function Dashboard() {
           </div>
         </header>
 
-        <main className="space-y-6 p-4 md:p-6">
-          <section id="overview" aria-label="数据统计卡片">
-            <StatCards stats={mockStats} />
-          </section>
-
-          <div className="grid gap-6 lg:grid-cols-3">
-            <section id="daily-goals" className="lg:col-span-2" aria-label="每日目标清单">
-              <DailyGoalList goals={mockDailyGoals} />
+        {activeView === 'overview' ? (
+          <main className="space-y-6 p-4 md:p-6">
+            <section id="overview" aria-label="数据统计卡片">
+              <StatCards stats={mockStats} />
             </section>
-            <section id="ai-suggestions" aria-label="AI 建议学习面板">
-              <AiSuggestionPanel suggestions={mockSuggestions} />
-            </section>
-          </div>
 
-          <section id="study-trends" aria-label="学习趋势">
-            <TrendChart weekly={mockWeeklyTrend} monthly={mockMonthlyTrend} />
-          </section>
-        </main>
+            <div className="grid gap-6 lg:grid-cols-3">
+              <section id="daily-goals" className="lg:col-span-2" aria-label="每日目标清单">
+                <DailyGoalList goals={mockDailyGoals} onGoalsChange={setGoalsSnapshot} />
+              </section>
+              <section id="ai-suggestions" aria-label="AI 建议学习面板">
+                <AiSuggestionPanel suggestions={mockSuggestions} />
+              </section>
+            </div>
+
+            <section id="study-trends" aria-label="学习趋势">
+              <TrendChart weekly={mockWeeklyTrend} monthly={mockMonthlyTrend} />
+            </section>
+          </main>
+        ) : (
+          <main className="p-4 md:p-6">
+            <Suspense
+              fallback={
+                <div className="flex h-64 items-center justify-center rounded-xl bg-white text-sm text-gray-500 dark:bg-gray-800 dark:text-gray-300">
+                  正在加载 AI 对话页面...
+                </div>
+              }
+            >
+              <ChatPage learningContext={learningContext} />
+            </Suspense>
+          </main>
+        )}
       </div>
     </div>
   )

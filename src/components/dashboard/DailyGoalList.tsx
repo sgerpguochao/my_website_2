@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { DailyGoal } from '../../types/dashboard'
 
 interface DailyGoalListProps {
   goals: DailyGoal[]
+  onGoalsChange?: (goals: DailyGoal[]) => void
 }
 
 // Static Tailwind class lookup (0%..100%, step 5%) so Tailwind v4 generates all classes and no inline style is needed.
@@ -30,8 +31,12 @@ const PROGRESS_WIDTH_CLASSES = [
   'w-full',
 ] as const
 
-export default function DailyGoalList({ goals }: DailyGoalListProps) {
+export default function DailyGoalList({ goals, onGoalsChange }: DailyGoalListProps) {
   const [items, setItems] = useState<DailyGoal[]>(() => goals.map((g) => ({ ...g })))
+
+  useEffect(() => {
+    onGoalsChange?.(items)
+  }, [items, onGoalsChange])
 
   const total = items.length
   const completedCount = items.filter((g) => g.completed).length

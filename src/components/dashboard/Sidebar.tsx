@@ -7,6 +7,7 @@ interface SidebarProps {
 
 const NAV_ITEMS = [
   { id: 'overview', label: '概览' },
+  { id: 'ai-chat', label: 'AI 对话' },
   { id: 'daily-goals', label: '每日目标' },
   { id: 'ai-suggestions', label: 'AI 建议' },
   { id: 'study-trends', label: '学习趋势' },
